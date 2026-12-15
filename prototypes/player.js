@@ -3,7 +3,7 @@
     const devices = [...stage.querySelectorAll('.prototype')];
     const hero = document.getElementById('heroConsole');
     let active = null;
-    let pendingLoad = null;
+    let motionFrame = null;
     let returnY = 0;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -20,17 +20,84 @@
         screen.style.setProperty('--hc-dy', (screen.clientHeight - height * scale) / 2 + 'px');
     }
 
-    function center() {
-        if (!active || active.classList.contains('is-expanded')) return;
-        const nav = document.querySelector('nav').offsetHeight;
-        const box = stage.getBoundingClientRect();
-        const top = window.scrollY + box.top + box.height / 2 - (innerHeight + nav) / 2;
-        window.scrollTo({ top, behavior: 'instant' });
+    function scrollTarget() {
+        const nav = document.querySelector('nav').getBoundingClientRect().bottom;
+        const box = active.getBoundingClientRect();
+        if (box.top >= nav && box.bottom <= innerHeight) return window.scrollY;
+        return window.scrollY + (box.top + box.bottom - innerHeight - nav) / 2;
     }
 
-    function exit(restoreFocus = true) {
-        if (!active) return;
-        clearTimeout(pendingLoad);
+    function keepVisible() {
+        if (!active || motionFrame !== null || active.classList.contains('is-expanded')) return;
+        const top = scrollTarget();
+        if (top !== window.scrollY) {
+            window.scrollTo({ top, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+        }
+    }
+
+    function finishMotion() {
+        cancelAnimationFrame(motionFrame);
+        motionFrame = null;
+        stage.style.removeProperty('height');
+        devices.forEach(item => item.style.removeProperty('transform'));
+        stage.classList.remove('is-moving');
+    }
+
+    function beginMotion() {
+        const before = {
+            height: stage.getBoundingClientRect().height,
+            devices: devices.map(item => item.getBoundingClientRect())
+        };
+        finishMotion();
+        stage.classList.add('is-moving');
+        return before;
+    }
+
+    // Measure the final layout, including the controls, before the first paint.
+    // The stage, both shells and the page then follow the same easing curve.
+    function animateLayout(before, targetY, onArrival) {
+        const finalHeight = stage.getBoundingClientRect().height;
+        const startY = window.scrollY;
+        const distance = targetY - startY;
+        const moves = devices.map((item, index) => {
+            const from = before.devices[index];
+            const to = item.getBoundingClientRect();
+            return {
+                item,
+                dx: from.left + from.width / 2 - to.left - to.width / 2,
+                sx: from.width / to.width,
+                sy: from.height / to.height
+            };
+        });
+        const start = performance.now();
+        let lastY = startY;
+        let follow = distance !== 0;
+
+        function update(now) {
+            const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 520));
+            const progress = t * t * (3 - 2 * t);
+            const remaining = 1 - progress;
+            stage.style.height = (before.height * remaining + finalHeight * progress) + 'px';
+            for (const { item, dx, sx, sy } of moves) {
+                item.style.transform = `translateX(${dx * remaining}px) scale(${progress + sx * remaining}, ${progress + sy * remaining})`;
+            }
+            // Yield to a manual scroll instead of pulling the page back on load.
+            if (Math.abs(window.scrollY - lastY) > 1) follow = false;
+            if (follow) {
+                window.scrollTo({ top: startY + distance * progress, behavior: 'instant' });
+                lastY = window.scrollY;
+            }
+            if (t < 1) {
+                motionFrame = requestAnimationFrame(update);
+            } else {
+                finishMotion();
+                onArrival?.();
+            }
+        }
+        update(start);
+    }
+
+    function resetDevice() {
         const device = active;
         active = null;
         if (document.fullscreenElement === device) document.exitFullscreen();
@@ -43,10 +110,20 @@
         poster.hidden = false;
         stage.classList.remove('is-landscape');
         devices.forEach(item => item.classList.remove('is-active', 'is-docked', 'is-expanded'));
-        if (restoreFocus) {
-            poster.focus({ preventScroll: true });
-            window.scrollTo({ top: returnY, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
+
+    function exit(restoreFocus = true) {
+        if (!active) return;
+        if (!restoreFocus) {
+            finishMotion();
+            resetDevice();
+            return;
         }
+        const poster = active.querySelector('.hc-poster');
+        const before = beginMotion();
+        resetDevice();
+        poster.focus({ preventScroll: true });
+        animateLayout(before, returnY);
     }
 
     function onKey(event) {
@@ -58,7 +135,8 @@
     function play(device) {
         if (device === active) return;
         if (!active) returnY = window.scrollY;
-        exit(false);
+        const before = beginMotion();
+        if (active) resetDevice();
         document.dispatchEvent(new Event('prototype-start'));
         active = device;
         const screen = device.querySelector('.hc-screen');
@@ -72,12 +150,7 @@
             item.classList.toggle('is-docked', item !== device);
         }
         device.querySelector('[data-action="exit"]').focus({ preventScroll: true });
-        stage.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-
-        // Parse just one build, after the motion, so Cocos startup cannot stall it.
-        const delay = reducedMotion.matches ? 0 : 550;
-        pendingLoad = setTimeout(() => {
-            center();
+        animateLayout(before, scrollTarget(), () => {
             const frame = document.createElement('iframe');
             frame.title = device.querySelector('h3').textContent;
             frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
@@ -103,14 +176,13 @@
                     poster.hidden = true;
                     turn.disabled = full.disabled = false;
                     fit();
-                    center();
                 }
                 reveal();
             }, { once: true });
             frame.src = device.dataset.build;
             screen.append(frame);
             fit();
-        }, delay);
+        });
     }
 
     function expand(on) {
@@ -120,7 +192,7 @@
         full.classList.toggle('is-on', on);
         full.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Fullscreen');
         fit();
-        if (!on) center();
+        if (!on) keepVisible();
     }
 
     async function fullscreen() {
@@ -146,7 +218,7 @@
         key.classList.toggle('is-on', landscape);
         key.setAttribute('aria-label', landscape ? 'Switch to portrait' : 'Switch to landscape');
         fit();
-        center();
+        keepVisible();
     }
 
     const observer = new ResizeObserver(fit);
@@ -170,7 +242,7 @@
         }
         observer.observe(device.querySelector('.hc-screen'));
         device.addEventListener('transitionend', event => {
-            if (device === active && event.target === device && event.propertyName === 'width') center();
+            if (device === active && event.target === device && event.propertyName === 'width') keepVisible();
         });
     }
     document.addEventListener('fullscreenchange', () => {
@@ -183,5 +255,5 @@
         if (active && !entry.isIntersecting && !active.classList.contains('is-expanded')) exit(false);
     }, { rootMargin: '100px 0px' });
     visibility.observe(stage);
-    window.addEventListener('resize', center);
+    window.addEventListener('resize', keepVisible);
 })();

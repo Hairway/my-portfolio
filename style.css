@@ -2065,6 +2065,9 @@ footer a{color:rgba(239,234,219,.9)}
     color:var(--text);
     transition:left .52s cubic-bezier(.22,.8,.25,1), width .52s cubic-bezier(.22,.8,.25,1), opacity .36s;
 }
+/* Let the shells grow around a shared centre without moving the next section in a single frame. */
+.prototype-stage.is-moving { grid-template-rows:minmax(0,1fr); overflow-anchor:none; }
+.prototype-stage.is-moving .prototype { transition:opacity .36s; }
 .prototype:last-child { --side:1; }
 .prototype .hc-brand {
     display:flex;
