@@ -9,6 +9,7 @@
     <!-- Google Search Console ownership check — removing this un-verifies the property. -->
     <meta name="google-site-verification" content="kq7eRICVvbbvNA7IhNVWMTS0sqqfSNa-OddFI8MEJKI">
     <script src="gate-config.js"></script>
+    <script src="playables.js"></script>
     <!-- Social sharing (Open Graph / Twitter) — so a pasted link shows a preview card -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://dima-fomin-my-portfolio.vercel.app/">
@@ -25,7 +26,7 @@
         "@context": "https://schema.org",
         "@type": "ProfilePage",
         "dateCreated": "2026-05-14T21:06:52+03:00",
-        "dateModified": "2026-09-13T18:31:35+03:00",
+        "dateModified": "2026-12-15T19:42:28+03:00",
         "mainEntity": {
             "@type": "Person",
             "@id": "https://dima-fomin-my-portfolio.vercel.app/#dima-fomin",
@@ -56,7 +57,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="style.css?v=85">
+    <link rel="stylesheet" href="style.css?v=86">
     <!-- with scripting off the observers never fire, so the reveal states
          would hide the page for good -->
     <noscript><style>.reveal,.reveal-blur{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}</style></noscript>
@@ -89,7 +90,7 @@
         <a href="#about">About</a>
         <a href="#contacts">Contact</a>
     </div>
-    <button class="nav-burger" id="burger" onclick="toggleMenu()" aria-label="Menu">
+    <button class="nav-burger" id="burger" aria-controls="drawer" aria-expanded="false" onclick="toggleMenu()" aria-label="Menu">
         <span></span><span></span><span></span>
     </button>
 </nav>
@@ -150,11 +151,11 @@
             <div class="hc-shell">
                 <div class="hc-brand"><span class="hc-led"></span>DF&middot;01 PORTABLE</div>
                 <div class="hc-screen">
-                    <div class="hc-poster" id="hcPoster">
+                    <button type="button" class="hc-poster" id="hcPoster" aria-label="Play Kingdom Clash">
                         <img width="512" height="512" id="hcPosterImg" src="games/game1/preview.webp" alt="Kingdom Clash cover">
                         <span class="hc-play"><svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><path d="M3 2l9 5-9 5V2z"/></svg><b>Tap to&nbsp;play</b></span>
-                    </div>
-                    <iframe id="hcFrame" title="Playable preview" sandbox="allow-scripts allow-same-origin" scrolling="no"></iframe>
+                    </button>
+                    <iframe id="hcFrame" tabindex="-1" title="Playable preview" sandbox="allow-scripts allow-same-origin" scrolling="no"></iframe>
                     <span class="tutor-wrap hc-tutor" id="hcTutor" aria-hidden="true"><svg class="playable-hand" viewBox="0 0 32 42" fill="#fff" stroke="#15130F" stroke-width="2"><path d="M15.4,1.5 A3.3,3.3 0 0,0 12.1,4.8 L12.1,17.5 L10.6,16.6 A3.3,3.3 0 0,0 6,17.2 L1.6,23.9 A3.3,3.3 0 0,0 2,28.2 L9.3,39.1 A5.3,5.3 0 0,0 13.7,42 L24,42 A4.3,4.3 0 0,0 28.3,37.7 L29.5,23 A3.3,3.3 0 0,0 26.2,19.7 L22,19.7 L22,4.8 A3.3,3.3 0 0,0 18.7,1.5 Z"/></svg></span>
                 </div>
                 <div class="hc-controls" id="hcControls">
@@ -438,7 +439,7 @@
         </article>
     </div>
 </section>
-<script defer src="prototypes/player.js?v=2"></script>
+<script defer src="prototypes/player.js?v=3"></script>
 
 <!-- PROCESS -->
 <div class="ticker ticker--amber" aria-hidden="true">
@@ -637,23 +638,29 @@
     }
     // The gate ships hidden so crawlers and link-preview bots get the real page
     // instead of the password screen; it is revealed only when actually needed.
-    if (GATE_ENABLED && sessionStorage.getItem('isAuthorized') !== 'true') {
+    if (window.GATE_ENABLED && sessionStorage.getItem('isAuthorized') !== 'true') {
         document.getElementById('gate').hidden = false;
     } else {
         revealHero();
     }
 
-    function toggleMenu() {
-        const b = document.getElementById('burger'), d = document.getElementById('drawer');
-        b.classList.toggle('open'); d.classList.toggle('open');
-        document.body.style.overflow = d.classList.contains('open') ? 'hidden' : '';
+    const burger = document.getElementById('burger');
+    const drawer = document.getElementById('drawer');
+    function setMenu(open) {
+        burger.classList.toggle('open', open);
+        burger.setAttribute('aria-expanded', String(open));
+        drawer.classList.toggle('open', open);
+        document.body.style.overflow = open ? 'hidden' : '';
     }
-    function closeMenu() {
-        document.getElementById('burger').classList.remove('open');
-        document.getElementById('drawer').classList.remove('open');
-        document.body.style.overflow = '';
-    }
-
+    function toggleMenu() { setMenu(!drawer.classList.contains('open')); }
+    function closeMenu() { setMenu(false); }
+    matchMedia('(max-width:700px)').addEventListener('change', closeMenu);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drawer.classList.contains('open')) {
+            closeMenu();
+            burger.focus();
+        }
+    });
 
     // ── SKELETON IMAGE LOADING ──
     document.querySelectorAll('.card-thumb.loading img').forEach(img => {
@@ -728,16 +735,15 @@
         contact: { id: 'contact', emoji: '🤝', name: 'Let\'s Talk', desc: 'Clicked a contact link' }
     };
     const TOTAL_GAMES = 6;
-    let playsCount = +(sessionStorage.getItem('playsCount') || 0);
     let toastTimer = null;
 
     function updateProgress() {
+        const playsCount = Playables.played().size;
         const fill = document.getElementById('achProgressFill');
         const label = document.getElementById('achProgressLabel');
         if (fill) fill.style.width = (playsCount / TOTAL_GAMES * 100) + '%';
         if (label) label.innerHTML = `Playables played <b>${playsCount}</b> / ${TOTAL_GAMES}`;
     }
-    updateProgress();
 
     function playAchievementSound() {
         try {
@@ -809,42 +815,18 @@
 
     // Check for pending achievements (on load and on back-navigation via BF cache)
     function checkPendingAchievement() {
+        updateProgress();
         const pendingAch = sessionStorage.getItem('pendingAchievement');
         if (pendingAch) {
             const ach = PS_ACHIEVEMENTS.find(a => a.plays == pendingAch);
-            if (ach) setTimeout(() => showAchievement(ach), 800);
+            if (ach) setTimeout(() => {
+                if (!document.querySelector('#home.is-focused, .prototype.is-active')) showAchievement(ach);
+            }, 800);
             sessionStorage.removeItem('pendingAchievement');
         }
     }
     checkPendingAchievement();
     window.addEventListener('pageshow', e => { if (e.persisted) checkPendingAchievement(); });
-
-    document.getElementById('gamesGrid').addEventListener('click', e => {
-        const card = e.target.closest('.game-card');
-        if (!card) return;
-        
-        let playedGames = [];
-        try {
-            playedGames = JSON.parse(sessionStorage.getItem('playedGames') || '[]');
-        } catch (err) {
-            playedGames = [];
-        }
-        
-        if (!playedGames.includes(card.id)) {
-            playedGames.push(card.id);
-            sessionStorage.setItem('playedGames', JSON.stringify(playedGames));
-            
-            const currentPlays = playedGames.length;
-            sessionStorage.setItem('playsCount', currentPlays);
-            playsCount = currentPlays;
-            updateProgress();
-            
-            const ach = PS_ACHIEVEMENTS.find(a => a.plays === currentPlays);
-            if (ach) {
-                sessionStorage.setItem('pendingAchievement', currentPlays);
-            }
-        }
-    });
 
     // ── HIDDEN ACHIEVEMENTS LOGIC ──
     // Contact interaction (main cards and footer links) - awards achievement upon return to the page
@@ -891,26 +873,22 @@
         }
     });
 
-    // ── STICKY MOBILE CTA ──
+    // A tall section can fill the viewport without ever being 40% visible.
     const stickyCta = document.getElementById('stickyCta');
-    if (stickyCta) {
-        const heroH = document.getElementById('home')?.offsetHeight || 600;
-        window.addEventListener('scroll', () => {
-            stickyCta.classList.toggle('visible', window.scrollY > heroH * 0.8);
-        }, { passive: true });
+    const sections = [...document.querySelectorAll('section[id]')];
+    const navLinks = [...document.querySelectorAll('.nav-links a')];
+    let activeSection;
+    function updateNavigation() {
+        const marker = Math.max(100, innerHeight * 0.3);
+        const current = sections.filter(el => el.getBoundingClientRect().top <= marker).pop() || sections[0];
+        if (current === activeSection) return;
+        activeSection = current;
+        navLinks.forEach(link => link.classList.toggle('is-active', link.hash === '#' + current.id));
+        stickyCta.classList.toggle('visible', current.id !== 'home' && current.id !== 'contacts');
     }
-
-    // Scroll-spy
-    const spyObs = new IntersectionObserver(entries => {
-        entries.forEach(e => {
-            if (e.isIntersecting) {
-                document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('is-active'));
-                const active = document.querySelector(`.nav-links a[href="#${e.target.id}"]`);
-                if (active) active.classList.add('is-active');
-            }
-        });
-    }, {threshold: 0.4});
-    document.querySelectorAll('section[id]').forEach(s => spyObs.observe(s));
+    window.addEventListener('scroll', updateNavigation, { passive:true });
+    window.addEventListener('resize', updateNavigation);
+    updateNavigation();
 
     // Reveal on scroll
     const revealObs = new IntersectionObserver(entries => {
@@ -943,11 +921,7 @@
     });
 
     // Playable Tutorial Hand Logic
-    let cardPlayedBefore = [];
-    try { cardPlayedBefore = JSON.parse(sessionStorage.getItem('playedGames') || '[]'); } catch (e) {}
-    // Show the card hint only once: skip it entirely if the visitor already
-    // opened a playable or already saw the hint earlier this session.
-    let tutorDismissed = cardPlayedBefore.length > 0 || sessionStorage.getItem('cardTutorSeen') === 'true';
+    let tutorDismissed = Playables.played().size > 0 || sessionStorage.getItem('cardTutorSeen') === 'true';
     const gamesGrid = document.getElementById('gamesGrid');
     const tutorHand = document.getElementById('tutorHand');
     const allCards = Array.from(document.querySelectorAll('.game-card'));
@@ -1054,7 +1028,8 @@
     const root = document.getElementById('heroConsole');
     if (!root) return;
     const screenEl = root.querySelector('.hc-screen');
-    const frame  = document.getElementById('hcFrame');
+    const frame = document.getElementById('hcFrame');
+    let stopLoading;
     const poster = document.getElementById('hcPoster');
     const posterImg = document.getElementById('hcPosterImg');
     const nowEl  = document.getElementById('hcNow');
@@ -1082,7 +1057,8 @@
 
     function fit() {
         const w = screenEl.clientWidth, h = screenEl.clientHeight;
-        const nativeW = frame.width || 360, nativeH = frame.height || 640;
+        const nativeW = frame.clientWidth, nativeH = frame.clientHeight;
+        if (!nativeW || !nativeH) return;
         // contain the panel in the box so nothing is cropped in either orientation
         const s = Math.min(w / nativeW, h / nativeH);
         screenEl.style.setProperty('--hc-scale', s.toFixed(4));
@@ -1090,29 +1066,38 @@
         screenEl.style.setProperty('--hc-dy', ((h - nativeH * s) / 2).toFixed(1) + 'px');
     }
     fit();
-    window.addEventListener('resize', fit);
+    new ResizeObserver(fit).observe(screenEl);
 
     function select(n, title, stay) {
-        current = n; playing = false; loadGen++;
+        stopLoading?.();
+        current = n;
+        playing = false;
+        loadGen++;
         slots.forEach(b => b.classList.toggle('is-active', b.dataset.game === n));
         posterImg.src = PREVIEW[n] || `games/game${n}/preview.webp`;
         posterImg.alt = `${title} cover`;
         nowEl.textContent = title;
         openEl.href = `games/game${n}/index.html`;
-        frame.src = 'about:blank';
+        frame.removeAttribute('src');
+        frame.tabIndex = -1;
+        poster.setAttribute('aria-label', 'Play ' + title);
+        poster.querySelector('b').textContent = 'Tap to play';
         poster.hidden = false;
         screenBox.classList.remove('is-playing', 'is-loading');
         rotateBtn.disabled = true;
         fullBtn.disabled = true;
-        if (landscape) { landscape = false; applyOrientation(); }
+        if (landscape) {
+            landscape = false;
+            applyOrientation();
+        }
         if (window.heroField) window.heroField.setColour(HUE[n] || '#D93B22');
         if (stay) {
-            focusMode(true);
             play();
             return;
         }
         focusMode(false);
-        warm(n);
+        checkPendingAchievement();
+        if (!thrifty && screenEl.getBoundingClientRect().bottom > 0) warm(n);
         showTutor(1400);
     }
 
@@ -1167,6 +1152,8 @@
     const fsSide = document.getElementById('focusSide');
     const fsSideLeft = document.getElementById('focusSideLeft');
     let dx = 0, dy = 0, zoom = 1;
+    const stacked = matchMedia('(max-width: 860px)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     function focusMode(on) {
         if (!on) {
             dx = dy = 0; zoom = 1;
@@ -1186,10 +1173,10 @@
         // Side by side, the device is placed against the viewport, so the hero
         // is pinned to the top first: a page left scrolled part-way (or scrolled
         // later) would otherwise carry the device down into the ticker.
-        const narrow = window.matchMedia('(max-width: 860px)').matches;
+        const narrow = stacked.matches;
         const homeTop = home.getBoundingClientRect().top;
         if (!narrow && Math.abs(homeTop) > 1) {
-            window.scrollTo({ top: window.scrollY + homeTop, behavior: 'instant' });
+            window.scrollTo({ top: window.scrollY + homeTop, behavior: reduced.matches ? 'instant' : 'smooth' });
         }
         // The class is applied first: it reveals the exit control, which changes
         // the device's height, and the fit has to account for that row.
@@ -1203,7 +1190,7 @@
         let lx = 0, ly = 0;
         for (let el = root; el; el = el.offsetParent) { lx += el.offsetLeft; ly += el.offsetTop; }
         const w = root.offsetWidth, h = root.offsetHeight;
-        const cx = lx - window.scrollX + w / 2, cy = ly - window.scrollY + h / 2;
+        const cx = lx - window.scrollX + w / 2, cy = ly + h / 2;
         const vw = document.documentElement.clientWidth, vh = window.innerHeight;
         // The seam ticker owns the bottom of the hero, so it is not fair game.
         // Both edges are measured: once the page is scrolled even a little, or
@@ -1212,7 +1199,7 @@
         const nav = document.querySelector('nav');
         const ticker = document.querySelector('.ticker');
         const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
-        const tickerTop = ticker ? ticker.getBoundingClientRect().top : vh;
+        const tickerTop = ticker ? ticker.getBoundingClientRect().top - homeTop : vh;
         const top = Math.max(88, navBottom + 20);
         const bottom = Math.min(vh - 76, tickerTop - 20);
         // a short window may need the device smaller than its resting size, since
@@ -1241,22 +1228,25 @@
         fsLink.href = openEl.href;
         fsSide.setAttribute('aria-hidden', 'false');
         fsSideLeft.setAttribute('aria-hidden', 'false');
-        // Stacked layout keeps the device in the flow, so it is scrolled to
-        // instead of moved.
-        if (window.matchMedia('(max-width: 860px)').matches) {
-            // Clear of the sticky header rather than centred, or the header
-            // would sit over the top of the device.
-            window.scrollTo({ top: window.scrollY + root.getBoundingClientRect().top - 84 });
+        if (narrow) {
+            const shell = root.querySelector('.hc-shell').getBoundingClientRect();
+            if (shell.top < navBottom || shell.bottom > vh) {
+                const top = window.scrollY + shell.top + (shell.height - vh - navBottom) / 2;
+                window.scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
+            }
         }
     }
     window.addEventListener('resize', () => {
-        if (home.classList.contains('is-focused')) focusMode(true);
+        if (playing && !document.fullscreenElement && !home.classList.contains('is-expanded')) focusMode(true);
     });
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && home.classList.contains('is-focused') && !document.fullscreenElement) {
-            document.getElementById('hcExit').click();
+    function onKey(event) {
+        if (event.key === 'Escape' && home.classList.contains('is-focused') &&
+            !document.fullscreenElement && !drawer.classList.contains('open')) {
+            if (home.classList.contains('is-expanded')) expandHero(false);
+            else document.getElementById('hcExit').click();
         }
-    });
+    }
+    document.addEventListener('keydown', onKey);
 
     function warm(n) {
         if (warmed === n) return;
@@ -1280,20 +1270,34 @@
         const mine = ++loadGen;
         hideTutor();
         screenBox.classList.add('is-loading');
-        frame.addEventListener('load', () => {
-            if (mine !== loadGen || !playing) return;
-            poster.hidden = true;
-            screenBox.classList.remove('is-loading');
-            screenBox.classList.add('is-playing');
-            rotateBtn.disabled = false;
-            fullBtn.disabled = false;
-        }, { once: true });
+        poster.querySelector('b').textContent = 'Tap to play';
+        poster.setAttribute('aria-label', 'Loading ' + nowEl.textContent);
         const travels = !home.classList.contains('is-focused');
-        focusMode(true);
+        if (!home.classList.contains('is-expanded')) focusMode(true);
         if (window.heroField) window.heroField.pulse();
         const load = () => {
             if (mine !== loadGen || !playing) return;
-            frame.src = `games/game${current}/original_game.html`;
+            frame.title = nowEl.textContent + ' playable';
+            stopLoading = Playables.load(frame, `games/game${current}/original_game.html`, {
+                onKey,
+                ready() {
+                    poster.hidden = true;
+                    frame.tabIndex = 0;
+                    screenBox.classList.replace('is-loading', 'is-playing');
+                    rotateBtn.disabled = fullBtn.disabled = false;
+                    Playables.record(current);
+                    updateProgress();
+                    dismissTutor();
+                    fit();
+                },
+                failed() {
+                    playing = false;
+                    frame.removeAttribute('src');
+                    screenBox.classList.remove('is-loading');
+                    poster.querySelector('b').textContent = 'Try again';
+                    poster.setAttribute('aria-label', 'Loading failed. Retry ' + nowEl.textContent);
+                }
+            });
         };
         if (!travels || !settles.matches || !home.classList.contains('is-focused')) { load(); return; }
         let done = false;
@@ -1307,9 +1311,13 @@
         setTimeout(arrive, 900);   // the move is .18s + .6s; never wait past it
     }
 
-    document.addEventListener('prototype-start', () => {
-        if (playing) select(current, nowEl.textContent);
-    });
+    function stopHero() {
+        if (home.classList.contains('is-focused')) select(current, nowEl.textContent);
+    }
+    document.addEventListener('prototype-start', stopHero);
+    new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting && !document.fullscreenElement && !home.classList.contains('is-expanded')) stopHero();
+    }, {rootMargin:'100px 0px'}).observe(root);
     poster.addEventListener('click', play);
     // Warming the build is 4 MB of someone's data, so it only happens on a real
     // signal of intent — a pointer reaching the device, or a focused slot — and
@@ -1341,13 +1349,11 @@
     let landscape = false;
     function applyOrientation() {
         screenEl.classList.toggle('is-landscape', landscape);
-        frame.width = landscape ? 640 : 360;
-        frame.height = landscape ? 360 : 640;
         rotateBtn.setAttribute('aria-label', landscape ? 'Switch to portrait' : 'Switch to landscape');
         rotateBtn.classList.toggle('is-on', landscape);
         home.classList.toggle('is-landscape', landscape);
         fit();
-        if (home.classList.contains('is-focused')) focusMode(true);
+        if (playing && home.classList.contains('is-focused') && !home.classList.contains('is-expanded')) focusMode(true);
     }
     rotateBtn.addEventListener('click', () => { landscape = !landscape; applyOrientation(); });
 
@@ -1355,15 +1361,36 @@
     const fullBtn = document.getElementById('hcFull');
     rotateBtn.disabled = true;
     fullBtn.disabled = true;
-    fullBtn.addEventListener('click', () => {
-        const target = screenEl;
-        if (document.fullscreenElement) document.exitFullscreen();
-        else if (target.requestFullscreen) target.requestFullscreen().catch(() => {});
-        else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+    function expandHero(on) {
+        // A filled transform animation would make fixed children relative
+        // to the right column. Preserve the shell's space while it floats.
+        if (on) {
+            root.parentElement.classList.remove('reveal-blur');
+            root.style.height = root.offsetHeight + 'px';
+        } else {
+            root.style.removeProperty('height');
+        }
+        home.classList.toggle('is-expanded', on);
+        fullBtn.classList.toggle('is-on', on);
+        fullBtn.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Fullscreen');
+        fit();
+        if (!on && playing) focusMode(true);
+    }
+    fullBtn.addEventListener('click', async () => {
+        if (document.fullscreenElement) return document.exitFullscreen();
+        if (home.classList.contains('is-expanded')) return expandHero(false);
+        try {
+            await screenEl.requestFullscreen();
+        } catch {
+            // iPhone and embedded browsers may not allow element fullscreen.
+            if (playing) expandHero(true);
+        }
     });
     document.getElementById('hcExit').addEventListener('click', () => {
         if (document.fullscreenElement) document.exitFullscreen();
+        if (home.classList.contains('is-expanded')) expandHero(false);
         select(current, nowEl.textContent);
+        poster.focus({preventScroll:true});
     });
 
     document.addEventListener('fullscreenchange', () => {

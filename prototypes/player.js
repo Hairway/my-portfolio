@@ -4,6 +4,7 @@
     const hero = document.getElementById('heroConsole');
     let active = null;
     let motionFrame = null;
+    let stopLoading;
     let returnY = 0;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -98,6 +99,7 @@
     }
 
     function resetDevice() {
+        stopLoading?.();
         const device = active;
         active = null;
         if (document.fullscreenElement === device) document.exitFullscreen();
@@ -108,6 +110,8 @@
         device.querySelector('[data-action="full"]').setAttribute('aria-label', 'Fullscreen');
         const poster = device.querySelector('.hc-poster');
         poster.hidden = false;
+        poster.querySelector('b').textContent = 'Tap to play';
+        poster.setAttribute('aria-label', 'Play ' + device.querySelector('h3').textContent);
         stage.classList.remove('is-landscape');
         devices.forEach(item => item.classList.remove('is-active', 'is-docked', 'is-expanded'));
     }
@@ -133,7 +137,10 @@
     }
 
     function play(device) {
-        if (device === active) return;
+        if (device === active) {
+            if (device.querySelector('.hc-screen').classList.contains('is-loading')) return;
+            if (device.querySelector('iframe')) return;
+        }
         if (!active) returnY = window.scrollY;
         const before = beginMotion();
         if (active) resetDevice();
@@ -155,32 +162,29 @@
             frame.title = device.querySelector('h3').textContent;
             frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
             frame.setAttribute('scrolling', 'no');
-            frame.addEventListener('load', () => {
-                if (!frame.isConnected) return;
-                const localFile = location.protocol === 'file:';
-                const game = frame.contentWindow;
-                if (!localFile) game.addEventListener('keydown', onKey, true);
-
-                // Cocos starts asynchronously after the document load event.
-                const deadline = performance.now() + 12000;
-                function reveal() {
-                    if (!frame.isConnected) return;
-                    if (!localFile && performance.now() < deadline) {
-                        const director = game.cc?.director;
-                        if (!director?.getScene() || director.getTotalFrames() < 3) {
-                            requestAnimationFrame(reveal);
-                            return;
-                        }
+            screen.append(frame);
+            stopLoading = Playables.load(frame, device.dataset.build, {
+                // Hero Wars boots Cocos before the playable board is mounted.
+                sceneReady(scene) {
+                    if (device.dataset.build.includes('hero-wars')) {
+                        return !!scene.getChildByName('Canvas')?.getChildByName('PixiRoot')?.children.length;
                     }
+                    return !!scene.getChildByName('Level')?.children.length;
+                },
+                onKey,
+                ready() {
                     screen.classList.replace('is-loading', 'is-playing');
                     poster.hidden = true;
                     turn.disabled = full.disabled = false;
                     fit();
+                },
+                failed() {
+                    frame.remove();
+                    screen.classList.remove('is-loading');
+                    poster.querySelector('b').textContent = 'Try again';
+                    poster.setAttribute('aria-label', 'Loading failed. Retry ' + frame.title);
                 }
-                reveal();
-            }, { once: true });
-            frame.src = device.dataset.build;
-            screen.append(frame);
+            });
             fit();
         });
     }

@@ -69,12 +69,23 @@ nav {
 .nav-burger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
 .nav-burger.open span:nth-child(2){opacity:0}
 .nav-burger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.nav-drawer{display:none;position:fixed;inset:64px 0 0 0;z-index:99;background:rgba(239,234,219,.98);backdrop-filter:blur(20px);flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px 24px}
-.nav-drawer.open{display:flex}
+.nav-drawer{display:none;position:fixed;inset:calc(59px + max(14px, env(safe-area-inset-top))) 0 0;z-index:99;overflow-y:auto;overscroll-behavior:contain;background:rgba(239,234,219,.98);backdrop-filter:blur(20px);flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px 24px}
+.nav-drawer.open{display:flex;justify-content:safe center}
+.nav-drawer.open ~ .sticky-cta{display:none}
+.nav-drawer a{flex-shrink:0}
+@media (max-width:700px) and (max-height:620px){
+    .nav-drawer.open{gap:4px;padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+    .nav-drawer.open a{font-size:20px;padding:10px 12px}
+}
+@media (max-width:700px) and (max-height:480px) and (min-width:460px){
+    .nav-drawer.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:safe center}
+    .nav-drawer.open a:last-child{grid-column:1/-1;margin-top:0}
+}
 .nav-drawer a{color:var(--text);text-decoration:none;font-size:28px;font-weight:700;padding:14px 32px;border-radius:12px;transition:background .2s;width:100%;text-align:center}
 .nav-drawer a:hover{background:var(--surface)}
 .nav-drawer-cv{color:var(--accent1) !important;border:1px solid rgba(var(--accent1-rgb),.3);border-radius:100px;margin-top:8px;font-size:22px !important}
 section{position:relative;z-index:1}
+#portfolio,#process,#about,#contacts{scroll-margin-top:calc(38px + max(14px,env(safe-area-inset-top)))}
 /* HERO */
 #home{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:120px var(--gutter) 120px;position:relative;--mouse-x:50%;--mouse-y:50%}
 .hero-inner{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:64px;width:100%;max-width:var(--container);position:relative;z-index:1}
@@ -207,7 +218,6 @@ footer{position:relative;z-index:1;padding:36px var(--gutter);border-top:1px sol
     .contact-grid{grid-template-columns:1fr 1fr}
     .footer-inner{flex-direction:column;text-align:center;gap:12px}
     .btn-ghost{padding:13px 24px;font-size:14px}
-    .hero-right{display:none}
 }
 @media(max-width:420px){.contact-grid{grid-template-columns:1fr}}
 
@@ -1055,7 +1065,8 @@ section > .section-sub{padding-bottom:26px;border-bottom:1px solid var(--ink-lin
     background:#14120D;box-shadow:inset 0 0 0 1px rgba(26,23,16,.55),inset 0 2px 14px rgba(0,0,0,.5)}
 .hc-screen iframe{position:absolute;left:0;top:0;width:360px;height:640px;border:0;
     transform-origin:0 0;transform:scale(var(--hc-scale,1));display:block}
-.hc-poster{position:absolute;inset:0;z-index:2;cursor:pointer;display:block}
+.hc-poster{position:absolute;inset:0;z-index:2;cursor:pointer;display:block;width:100%;height:100%;padding:0;border:0;background:#15130F}
+.hc-poster:focus-visible{outline:3px solid white;outline-offset:-4px}
 .hc-poster img{width:100%;height:100%;object-fit:cover;display:block}
 .hc-poster::after{content:"";position:absolute;inset:0;background:rgba(20,18,13,.42)}
 .hc-play b{font-weight:700}
@@ -1096,10 +1107,7 @@ section > .section-sub{padding-bottom:26px;border-bottom:1px solid var(--ink-lin
 .card-thumb img{border-radius:4px}
 .card-body{padding-bottom:22px}
 .hc-poster[hidden]{display:none}
-/* the hero right column used to be a decorative card, so it was hidden on phones —
-   now it is the playable itself and has to stay */
 @media(max-width:640px){
-    .hero-right{display:flex}
     .hero-console{width:100%;max-width:330px}
     .hc-slot{padding:9px 0}
 }
@@ -1551,7 +1559,7 @@ footer a{color:rgba(239,234,219,.9)}
 /* phones: the copy block was eating the first screen, so the device only
    peeked. Tightening the gaps lifts more of the console above the fold. */
 @media(max-width:860px){
-    #home{padding-top:74px;padding-bottom:42px}
+    #home{padding-top:calc(76px + max(14px,env(safe-area-inset-top)));padding-bottom:42px}
     .hero-inner{gap:26px}
     .hero-tag{margin-bottom:16px}
     .hero-title{margin-bottom:14px}
@@ -1843,6 +1851,7 @@ footer a{color:rgba(239,234,219,.9)}
 /* the panel is centred inside the screen in either orientation */
 .hc-screen iframe{transform:translate(var(--hc-dx,0),var(--hc-dy,0)) scale(var(--hc-scale,1))}
 .hc-screen.is-landscape{aspect-ratio:640/360}
+.hc-screen.is-landscape iframe{width:640px;height:360px}
 .hc-screen.is-full{aspect-ratio:auto;width:100%;height:100%;background:#14120D}
 
 /* ── rotate and fullscreen ── */
@@ -1875,7 +1884,10 @@ footer a{color:rgba(239,234,219,.9)}
 #home.is-focused .scroll-hint{opacity:0;pointer-events:none;transition:opacity .3s}
 @media(max-width:860px){
     #home.is-focused .hero-console{transform:none}
-    #home.is-focused .hero-left{transform:translateY(24px)}
+    #home.is-focused .hero-left{opacity:1;transform:none;pointer-events:auto}
+    #home.is-focused .hc-screen:not(.is-full){max-height:calc(100dvh - 194px)}
+    #home.is-focused .hero-console{max-width:min(100%,max(220px,56.25dvh - 80px))}
+    #home.is-focused.is-landscape .hero-console{width:min(100%,620px);max-width:100%}
 }
 @media (prefers-reduced-motion: reduce){
     .hero-left,.hero-console,.focus-side{transition:none}
@@ -1889,6 +1901,20 @@ footer a{color:rgba(239,234,219,.9)}
     clip-path:none;aspect-ratio:auto;width:100%;height:100%;background:#14120D}
 .hc-screen:fullscreen::before,.hc-screen:fullscreen::after{display:none}
 
+/* Keep an exit button in reach when native fullscreen is unavailable. */
+body:has(#home.is-expanded){overflow:hidden}
+#home.is-expanded{z-index:1100}
+#home.is-expanded .hero-right{perspective:none}
+#home.is-expanded .hero-console{transform:none;transition:none}
+#home.is-expanded .hc-slots,#home.is-expanded .hc-meta{visibility:hidden}
+#home.is-expanded .hc-shell{position:fixed;z-index:5;inset:0;display:flex;flex-direction:column;clip-path:none;
+    background:#15130F;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#home.is-expanded .hc-brand{display:none}
+#home.is-expanded .hc-shell .hc-screen{flex:1;min-height:0;max-height:none;aspect-ratio:auto;clip-path:none}
+#home.is-expanded .hc-controls{width:min(360px,100%);margin:auto;padding:6px}
+#home.is-focused.is-expanded .focus-side{visibility:hidden}
+body:has(#home.is-focused,.prototype.is-active) #achievementToast{visibility:hidden}
+
 /* the way out of focus mode: only there while a build is running */
 .hc-tool--exit{display:none}
 #home.is-focused .hc-tool--exit{display:inline-flex}
@@ -1901,10 +1927,6 @@ footer a{color:rgba(239,234,219,.9)}
     .hc-tool svg{width:17px;height:17px}
 }
 
-@media(max-width:860px){
-    /* stacked: the copy folds away rather than leaving a blank column above */
-    #home.is-focused .hero-left{max-height:0;margin:0;padding:0;overflow:hidden;opacity:0}
-}
 
 /* ── focus mode: the captions ──
    Both captions are cartridges off the Work shelf: the same stepped outline,
@@ -2125,8 +2147,6 @@ footer a{color:rgba(239,234,219,.9)}
 .prototype.is-docked .hc-play { padding:8px; }
 .prototype.is-docked .hc-play b { display:none; }
 .prototype.is-docked .hc-screen::after, .prototype.is-docked .hc-screen::before { display:none; }
-.prototype .hc-screen iframe { width:360px; height:640px; }
-.prototype .hc-screen.is-landscape iframe { width:640px; height:360px; }
 .prototype.is-expanded {
     position:fixed;
     inset:0;
@@ -2145,9 +2165,11 @@ footer a{color:rgba(239,234,219,.9)}
 .prototype.is-expanded .hc-screen { flex:1; min-height:0; clip-path:none; aspect-ratio:auto; }
 .prototype.is-expanded .hc-controls { width:min(360px,100%); margin:auto; padding:6px; }
 body:has(.prototype.is-expanded) { overflow:hidden; }
-#prototypes:has(.is-expanded) { clip-path:none; box-shadow:none; }
-body:has(.prototype.is-active) .sticky-cta { display:none; }
+#prototypes:has(.is-expanded) { clip-path:none; box-shadow:none; z-index:1100; }
+.prototype-stage:has(.is-expanded) { container-type:normal; }
+body:has(.prototype.is-active, #home.is-focused) .sticky-cta { display:none; }
 @media (max-height:520px) {
+    #home.is-focused .hc-screen:not(.is-full){max-height:calc(100dvh - 164px)}
     .prototype.is-active:not(.is-expanded) { padding:5px; }
     .prototype.is-active .hc-brand { display:none; }
     .prototype.is-active .hc-controls { padding:6px 0 0; }

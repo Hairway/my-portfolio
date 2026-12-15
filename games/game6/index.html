@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="../../gate-config.js"></script>
+    <script src="../../playables.js"></script>
     <script>
         // Only bounce visitors back when the gate is actually switched on.
         if (window.GATE_ENABLED && sessionStorage.getItem('isAuthorized') !== 'true') {
@@ -121,6 +122,8 @@
             background: #0b120e;
             transition: opacity .4s ease;
         }
+        .loader [hidden] { display: none; }
+        .loader button { font-size: 15px; }
         .loader.hidden { opacity: 0; pointer-events: none; }
         .spinner {
             width: 40px; height: 40px;
@@ -231,6 +234,16 @@
             .tab { padding: 7px 10px; font-size: 13px; }
             .header-rail { padding: 10px 10px; }
             .header { gap: 6px; }
+        }
+
+        @media (max-width: 380px) {
+            .header-rail { padding-inline: 5px; }
+            .header { gap: 4px; grid-template-columns: auto 1fr auto; }
+            .nav-group, .tabs { gap: 2px; }
+            .tabs { justify-self: center; padding: 2px; }
+            .tab { padding: 7px 5px; font-size: 12px; }
+            .btn-nav { width: 30px; height: 32px; }
+            .btn-rotate, .btn-back { padding-inline: 7px; }
         }
 
         /* ── SPEC SECTION (redesign) ── */
@@ -382,7 +395,7 @@
     <div class="header-rail">
     <div class="header">
         <div class="nav-group">
-            <a href="../../#portfolio" class="btn-back" id="backBtn">
+            <a href="../../#portfolio" class="btn-back" id="backBtn" aria-label="Back to portfolio">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                     <path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -406,7 +419,7 @@
             </div>
         </div>
         <!-- Dynamic orientation toggle button -->
-        <button class="btn-rotate" onclick="rotate()" id="rotateBtn" style="display: none;">
+        <button class="btn-rotate" onclick="rotate()" id="rotateBtn" aria-label="Turn the screen" style="display: none;">
             <!-- Dynamically populated -->
         </button>
     </div>
@@ -418,10 +431,10 @@
                 <div class="frame-wrap" id="frameWrap">
                     <div class="loader" id="loader">
                         <div class="spinner"></div>
-                        <span class="loader-text">Loading game…</span>
+                        <span class="loader-text" role="status">Loading game…</span>
+                        <button type="button" class="btn-rotate" hidden>Try again</button>
                     </div>
-                    <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin" scrolling="no" allowfullscreen
-                        onload="document.getElementById('loader').classList.add('hidden')"></iframe>
+                    <iframe id="gameFrame" title="Tank Stars — Playable" sandbox="allow-scripts allow-same-origin" scrolling="no" allowfullscreen></iframe>
                 </div>
             </div>
         </div>
@@ -616,8 +629,8 @@
             const infoH    = infoEl   ? infoEl.offsetHeight   : 32;
             const PAD = 16, GAPS = 14 * 3;
 
-            const maxW = window.innerWidth  - PAD * 2;
-            const maxH = window.innerHeight - headerH - infoH - GAPS - PAD * 2;
+            const maxW = document.documentElement.clientWidth - PAD * 2;
+            const maxH = Math.max(100, window.innerHeight - headerH - infoH - GAPS - PAD * 2);
 
             const scale = Math.min(maxW / nativeW, maxH / nativeH, 1);
             const visW  = Math.round(nativeW * scale);
@@ -665,11 +678,6 @@
             }
         }
 
-        function loadGame() {
-            fitFrame();
-            document.getElementById('gameFrame').src = 'original_game.html';
-        }
-
         function switchTab(tab) {
             const specBtn = document.getElementById('specBtn');
             if (specBtn) {
@@ -707,14 +715,14 @@
         function rotate() {
             isLandscape = !isLandscape;
             fitFrame();
-            document.getElementById('gameFrame').src = 'original_game.html';
             sessionStorage.setItem('rotateSeen', 'true');
             const btn = document.getElementById('rotateBtn');
             if (btn) btn.classList.remove('rotate-hint');
         }
 
         window.addEventListener('resize', fitFrame);
-        loadGame();
+        fitFrame();
+        Playables.openCase(6);
 
         // Rotate hint — pulses once after 2s, dismissed on first use
         setTimeout(() => {
