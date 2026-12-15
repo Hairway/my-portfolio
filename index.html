@@ -9,7 +9,7 @@
     <!-- Google Search Console ownership check — removing this un-verifies the property. -->
     <meta name="google-site-verification" content="kq7eRICVvbbvNA7IhNVWMTS0sqqfSNa-OddFI8MEJKI">
     <script src="gate-config.js"></script>
-    <script src="playables.js"></script>
+    <script src="playables.js?v=2"></script>
     <!-- Social sharing (Open Graph / Twitter) — so a pasted link shows a preview card -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://dima-fomin-my-portfolio.vercel.app/">
@@ -26,7 +26,7 @@
         "@context": "https://schema.org",
         "@type": "ProfilePage",
         "dateCreated": "2026-05-14T21:06:52+03:00",
-        "dateModified": "2026-12-15T19:42:28+03:00",
+        "dateModified": "2026-12-15T20:02:16+03:00",
         "mainEntity": {
             "@type": "Person",
             "@id": "https://dima-fomin-my-portfolio.vercel.app/#dima-fomin",
@@ -57,7 +57,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="style.css?v=86">
+    <link rel="stylesheet" href="style.css?v=87">
     <!-- with scripting off the observers never fire, so the reveal states
          would hide the page for good -->
     <noscript><style>.reveal,.reveal-blur{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}</style></noscript>
@@ -439,7 +439,7 @@
         </article>
     </div>
 </section>
-<script defer src="prototypes/player.js?v=3"></script>
+<script defer src="prototypes/player.js?v=4"></script>
 
 <!-- PROCESS -->
 <div class="ticker ticker--amber" aria-hidden="true">
@@ -610,7 +610,7 @@
         let enc = '';
         try { enc = btoa(val); } catch (e) { enc = ''; } // btoa throws on non-ASCII input
         if (enc === PW_ENC) {
-            sessionStorage.setItem('isAuthorized','true');
+            Playables.session.setItem('isAuthorized','true');
             document.getElementById('gate').style.display = 'none';
             revealHero();
         } else {
@@ -630,15 +630,15 @@
         document.body.classList.add('entered');
         document.querySelectorAll('.hstat-n').forEach(el => animateCounter(el, +el.dataset.to, 900));
         const sh = document.getElementById('scrollHint');
-        if (sh && !sessionStorage.getItem('scrollHintSeen')) {
+        if (sh && !Playables.session.getItem('scrollHintSeen')) {
             setTimeout(() => {
-                if (!sessionStorage.getItem('scrollHintSeen')) sh.classList.add('visible');
+                if (!Playables.session.getItem('scrollHintSeen')) sh.classList.add('visible');
             }, 2400);
         }
     }
     // The gate ships hidden so crawlers and link-preview bots get the real page
     // instead of the password screen; it is revealed only when actually needed.
-    if (window.GATE_ENABLED && sessionStorage.getItem('isAuthorized') !== 'true') {
+    if (window.GATE_ENABLED && Playables.session.getItem('isAuthorized') !== 'true') {
         document.getElementById('gate').hidden = false;
     } else {
         revealHero();
@@ -651,16 +651,31 @@
         burger.setAttribute('aria-expanded', String(open));
         drawer.classList.toggle('open', open);
         document.body.style.overflow = open ? 'hidden' : '';
+        document.querySelectorAll('body > section, body > footer, #stickyCta, .nav-logo')
+            .forEach(element => { element.inert = open; });
+        if (open) burger.focus({ preventScroll: true });
     }
     function toggleMenu() { setMenu(!drawer.classList.contains('open')); }
     function closeMenu() { setMenu(false); }
     matchMedia('(max-width:700px)').addEventListener('change', closeMenu);
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && drawer.classList.contains('open')) {
+        if (!drawer.classList.contains('open')) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
             closeMenu();
-            burger.focus();
+            burger.focus({ preventScroll: true });
+        } else if (event.key === 'Tab') {
+            const last = drawer.querySelector('a:last-child');
+            if (event.shiftKey && document.activeElement === burger) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                burger.focus({ preventScroll: true });
+            }
         }
-    });
+    }, true);
 
     // ── SKELETON IMAGE LOADING ──
     document.querySelectorAll('.card-thumb.loading img').forEach(img => {
@@ -692,11 +707,11 @@
 
     // ── SCROLL HINT TUTORIAL ── (revealHero shows it once the hero settles)
     const scrollHint = document.getElementById('scrollHint');
-    if (scrollHint && !sessionStorage.getItem('scrollHintSeen')) {
+    if (scrollHint && !Playables.session.getItem('scrollHintSeen')) {
         window.addEventListener('scroll', () => {
             scrollHint.classList.remove('visible');
             scrollHint.classList.add('gone');
-            sessionStorage.setItem('scrollHintSeen', '1');
+            Playables.session.setItem('scrollHintSeen', '1');
         }, { passive: true, once: true });
     }
 
@@ -816,13 +831,13 @@
     // Check for pending achievements (on load and on back-navigation via BF cache)
     function checkPendingAchievement() {
         updateProgress();
-        const pendingAch = sessionStorage.getItem('pendingAchievement');
+        const pendingAch = Playables.session.getItem('pendingAchievement');
         if (pendingAch) {
             const ach = PS_ACHIEVEMENTS.find(a => a.plays == pendingAch);
             if (ach) setTimeout(() => {
                 if (!document.querySelector('#home.is-focused, .prototype.is-active')) showAchievement(ach);
             }, 800);
-            sessionStorage.removeItem('pendingAchievement');
+            Playables.session.removeItem('pendingAchievement');
         }
     }
     checkPendingAchievement();
@@ -833,9 +848,9 @@
     const triggerContactAchievement = () => {
         const achObj = HIDDEN_ACHIEVEMENTS.contact;
         const key = 'ach_' + achObj.id;
-        if (sessionStorage.getItem(key)) return;
-        sessionStorage.setItem(key, '1');
-        sessionStorage.setItem('pendingHiddenContact', 'true');
+        if (Playables.session.getItem(key)) return;
+        Playables.session.setItem(key, '1');
+        Playables.session.setItem('pendingHiddenContact', 'true');
         // The toast is normally shown when focus returns to the page (so it isn't
         // wasted behind a new tab or the mail client). But if the click never
         // actually leaves — e.g. a mailto: link with no handler installed — focus
@@ -856,8 +871,8 @@
     });
 
     function checkPendingContactAchievement() {
-        if (sessionStorage.getItem('pendingHiddenContact') === 'true') {
-            sessionStorage.removeItem('pendingHiddenContact');
+        if (Playables.session.getItem('pendingHiddenContact') === 'true') {
+            Playables.session.removeItem('pendingHiddenContact');
             setTimeout(() => {
                 showAchievement(HIDDEN_ACHIEVEMENTS.contact);
             }, 800);
@@ -879,8 +894,11 @@
     const navLinks = [...document.querySelectorAll('.nav-links a')];
     let activeSection;
     function updateNavigation() {
-        const marker = Math.max(100, innerHeight * 0.3);
-        const current = sections.filter(el => el.getBoundingClientRect().top <= marker).pop() || sections[0];
+        const height = document.documentElement.clientHeight;
+        const marker = Math.max(100, height * 0.3);
+        const atEnd = scrollY + height >= document.documentElement.scrollHeight - 2;
+        const current = atEnd ? sections[sections.length - 1] :
+            sections.filter(el => el.getBoundingClientRect().top <= marker).pop() || sections[0];
         if (current === activeSection) return;
         activeSection = current;
         navLinks.forEach(link => link.classList.toggle('is-active', link.hash === '#' + current.id));
@@ -921,7 +939,7 @@
     });
 
     // Playable Tutorial Hand Logic
-    let tutorDismissed = Playables.played().size > 0 || sessionStorage.getItem('cardTutorSeen') === 'true';
+    let tutorDismissed = Playables.played().size > 0 || Playables.session.getItem('cardTutorSeen') === 'true';
     const gamesGrid = document.getElementById('gamesGrid');
     const tutorHand = document.getElementById('tutorHand');
     const allCards = Array.from(document.querySelectorAll('.game-card'));
@@ -999,7 +1017,7 @@
             tutorHand.classList.add('active');
         }
 
-        if (tutorShowCount === 0) sessionStorage.setItem('cardTutorSeen', 'true');
+        if (tutorShowCount === 0) Playables.session.setItem('cardTutorSeen', 'true');
         tutorShowCount++;
         // Demonstrate on a couple of cards, then stop — the hint shows once.
         if (tutorShowCount === 2) {
@@ -1154,7 +1172,7 @@
     let dx = 0, dy = 0, zoom = 1;
     const stacked = matchMedia('(max-width: 860px)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    function focusMode(on) {
+    function focusMode(on, resizing = false) {
         if (!on) {
             dx = dy = 0; zoom = 1;
             root.style.removeProperty('--hc-shift');
@@ -1169,14 +1187,14 @@
         // device stays where it is — centring on a viewport it is not in would
         // throw it off screen.
         const seen = root.getBoundingClientRect();
-        if (seen.bottom < 80 || seen.top > window.innerHeight - 80) return;
+        if (!resizing && (seen.bottom < 80 || seen.top > window.innerHeight - 80)) return;
         // Side by side, the device is placed against the viewport, so the hero
         // is pinned to the top first: a page left scrolled part-way (or scrolled
         // later) would otherwise carry the device down into the ticker.
         const narrow = stacked.matches;
         const homeTop = home.getBoundingClientRect().top;
         if (!narrow && Math.abs(homeTop) > 1) {
-            window.scrollTo({ top: window.scrollY + homeTop, behavior: reduced.matches ? 'instant' : 'smooth' });
+            window.scrollTo({ top: window.scrollY + homeTop, behavior: resizing || reduced.matches ? 'instant' : 'smooth' });
         }
         // The class is applied first: it reveals the exit control, which changes
         // the device's height, and the fit has to account for that row.
@@ -1191,7 +1209,7 @@
         for (let el = root; el; el = el.offsetParent) { lx += el.offsetLeft; ly += el.offsetTop; }
         const w = root.offsetWidth, h = root.offsetHeight;
         const cx = lx - window.scrollX + w / 2, cy = ly + h / 2;
-        const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
         // The seam ticker owns the bottom of the hero, so it is not fair game.
         // Both edges are measured: once the page is scrolled even a little, or
         // the browser chrome changes the window height, the ticker rides up
@@ -1230,15 +1248,12 @@
         fsSideLeft.setAttribute('aria-hidden', 'false');
         if (narrow) {
             const shell = root.querySelector('.hc-shell').getBoundingClientRect();
-            if (shell.top < navBottom || shell.bottom > vh) {
+            if (resizing || shell.top < navBottom || shell.bottom > vh) {
                 const top = window.scrollY + shell.top + (shell.height - vh - navBottom) / 2;
-                window.scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
+                window.scrollTo({ top, behavior: resizing || reduced.matches ? 'instant' : 'smooth' });
             }
         }
     }
-    window.addEventListener('resize', () => {
-        if (playing && !document.fullscreenElement && !home.classList.contains('is-expanded')) focusMode(true);
-    });
     function onKey(event) {
         if (event.key === 'Escape' && home.classList.contains('is-focused') &&
             !document.fullscreenElement && !drawer.classList.contains('open')) {
@@ -1315,9 +1330,11 @@
         if (home.classList.contains('is-focused')) select(current, nowEl.textContent);
     }
     document.addEventListener('prototype-start', stopHero);
-    new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting && !document.fullscreenElement && !home.classList.contains('is-expanded')) stopHero();
-    }, {rootMargin:'100px 0px'}).observe(root);
+    Playables.watchPlayer(root,
+        () => home.classList.contains('is-focused') && !document.fullscreenElement && !home.classList.contains('is-expanded'),
+        () => { focusMode(true, true); fit(); },
+        stopHero
+    );
     poster.addEventListener('click', play);
     // Warming the build is 4 MB of someone's data, so it only happens on a real
     // signal of intent — a pointer reaching the device, or a focused slot — and
@@ -1534,7 +1551,7 @@
     function build() {
         const w = Math.ceil(document.documentElement.clientWidth);
         const steps = Math.max(9, Math.min(15, Math.round(w / 150)));
-        const h = w < 700 ? 54 : 96;
+        const h = seams[0].offsetHeight;
         const sw = w / steps, sh = h / steps;
 
         seams.forEach(seam => {
@@ -1547,7 +1564,7 @@
             }
             d += up ? ` L${w},0 Z` : ` L${w},${h} Z`;
             seam.innerHTML =
-                `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">` +
+                `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">` +
                 `<path d="${d}"/></svg>`;
         });
     }

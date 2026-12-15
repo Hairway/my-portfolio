@@ -4,6 +4,7 @@
     const hero = document.getElementById('heroConsole');
     let active = null;
     let motionFrame = null;
+    let completeMotion;
     let stopLoading;
     let returnY = 0;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,8 +25,9 @@
     function scrollTarget() {
         const nav = document.querySelector('nav').getBoundingClientRect().bottom;
         const box = active.getBoundingClientRect();
-        if (box.top >= nav && box.bottom <= innerHeight) return window.scrollY;
-        return window.scrollY + (box.top + box.bottom - innerHeight - nav) / 2;
+        const height = document.documentElement.clientHeight;
+        if (box.top >= nav && box.bottom <= height) return window.scrollY;
+        return window.scrollY + (box.top + box.bottom - height - nav) / 2;
     }
 
     function keepVisible() {
@@ -39,6 +41,7 @@
     function finishMotion() {
         cancelAnimationFrame(motionFrame);
         motionFrame = null;
+        completeMotion = null;
         stage.style.removeProperty('height');
         devices.forEach(item => item.style.removeProperty('transform'));
         stage.classList.remove('is-moving');
@@ -95,6 +98,7 @@
                 onArrival?.();
             }
         }
+        completeMotion = () => update(start + 520);
         update(start);
     }
 
@@ -127,7 +131,9 @@
         const before = beginMotion();
         resetDevice();
         poster.focus({ preventScroll: true });
-        animateLayout(before, returnY);
+        // The original absolute offset is stale after a viewport change.
+        animateLayout(before, returnY ?? (scrollY + stage.getBoundingClientRect().top +
+            (stage.offsetHeight - document.documentElement.clientHeight - document.querySelector('nav').offsetHeight) / 2));
     }
 
     function onKey(event) {
@@ -254,10 +260,14 @@
     });
     document.addEventListener('keydown', onKey);
     document.addEventListener('hero-start', () => exit(false));
-    // A scroll to another section stops the build, including any audio.
-    const visibility = new IntersectionObserver(([entry]) => {
-        if (active && !entry.isIntersecting && !active.classList.contains('is-expanded')) exit(false);
-    }, { rootMargin: '100px 0px' });
-    visibility.observe(stage);
-    window.addEventListener('resize', keepVisible);
+    Playables.watchPlayer(stage,
+        () => active && !active.classList.contains('is-expanded') && !document.fullscreenElement,
+        () => {
+            completeMotion?.();
+            returnY = null;
+            fit();
+            window.scrollTo({ top: scrollTarget(), behavior: 'instant' });
+        },
+        () => exit(false)
+    );
 })();

@@ -71,7 +71,7 @@ nav {
 .nav-burger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .nav-drawer{display:none;position:fixed;inset:calc(59px + max(14px, env(safe-area-inset-top))) 0 0;z-index:99;overflow-y:auto;overscroll-behavior:contain;background:rgba(239,234,219,.98);backdrop-filter:blur(20px);flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px 24px}
 .nav-drawer.open{display:flex;justify-content:safe center}
-.nav-drawer.open ~ .sticky-cta{display:none}
+.nav-drawer.open ~ .sticky-cta,.nav-drawer.open ~ #achievementToast{display:none}
 .nav-drawer a{flex-shrink:0}
 @media (max-width:700px) and (max-height:620px){
     .nav-drawer.open{gap:4px;padding:12px 16px max(12px,env(safe-area-inset-bottom))}
@@ -281,6 +281,9 @@ body.entered .reveal-blur { animation-play-state: running; }
     opacity: 0; width: 320px; max-width: calc(100vw - 40px);
 }
 @media(max-width:700px){#achievementToast{right:16px;bottom:16px;width:calc(100vw - 32px)}}
+@media(max-width:700px){
+    body:has(.sticky-cta.visible) #achievementToast{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
 #achievementToast.show { transform: translateX(0); opacity: 1; }
 .ach-trophy { font-size: 32px; flex-shrink: 0; filter: drop-shadow(0 0 8px rgba(var(--accent1-rgb),.6)); }
 .ach-trophy.bronze,
@@ -1701,9 +1704,11 @@ footer a{color:rgba(239,234,219,.9)}
    buildSeams() instead of one SVG stretched to the viewport — that
    stretch was what flattened it into a ramp on a wide display.
    ============================================================ */
-.stair{position:relative;height:auto;line-height:0;overflow:hidden}
+/* Reserve the final seam height before the SVG is redrawn on resize. */
+.stair{position:relative;height:96px;line-height:0;overflow:hidden}
+@media(max-width:699px){.stair{height:54px}}
 .stair::before{content:none}
-.stair svg{display:block;width:100%;height:auto}
+.stair svg{display:block;width:100%;height:100%}
 .stair--red-to-ink{background:#C2331B}
 .stair--red-to-ink svg path{fill:#15130F}
 .stair--blue-to-ink{background:#2B4FC8}
@@ -1896,6 +1901,9 @@ footer a{color:rgba(239,234,219,.9)}
 .hc-tool[disabled]{opacity:.34;cursor:default;box-shadow:none}
 .hc-tool[disabled]:hover{background:#EDE7D7;border-color:var(--ink-line-2);color:var(--text)}
 
+#home.is-focused .hero-console.is-refitting,
+.prototype-stage.is-refitting .prototype{transition:none}
+
 /* the browser's own fullscreen box, so the class and the state agree */
 .hc-screen:fullscreen,.hc-screen:-webkit-full-screen{
     clip-path:none;aspect-ratio:auto;width:100%;height:100%;background:#14120D}
@@ -1996,6 +2004,18 @@ body:has(#home.is-focused,.prototype.is-active) #achievementToast{visibility:hid
     .focus-side{display:block}
     #home.is-focused .focus-side{visibility:visible;opacity:1;transform:translate(0,-50%)}
     #home.is-focused.is-landscape .focus-side{display:none}
+}
+@media(min-width:880px) and (max-height:590px){
+    .focus-side{top:calc(50dvh + 36px)}
+    .fs-title{font-size:22px;margin-top:8px}
+    .fs-note,.fs-hint{display:none}
+    .fs-body{padding-bottom:12px}
+    .fs-stats li{padding:5px 0}
+    .fs-foot,.fs-links{padding-top:10px;margin-top:10px}
+}
+@media(min-width:880px) and (max-height:410px){
+    .fs-stats,.fs-tags{display:none}
+    .fs-links{gap:10px}
 }
 
 /* ── console keys ──

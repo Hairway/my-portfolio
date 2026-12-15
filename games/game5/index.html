@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="../../gate-config.js"></script>
-    <script src="../../playables.js"></script>
+    <script src="../../playables.js?v=2"></script>
     <script>
         // Only bounce visitors back when the gate is actually switched on.
-        if (window.GATE_ENABLED && sessionStorage.getItem('isAuthorized') !== 'true') {
+        if (window.GATE_ENABLED && Playables.session.getItem('isAuthorized') !== 'true') {
             window.location.replace('../../');
         }
     </script>
@@ -674,7 +674,7 @@
                     rotateBtn.style.opacity = '0';
                     rotateBtn.style.pointerEvents = 'none';
                 }
-                sessionStorage.setItem('specVisited', 'true');
+                Playables.session.setItem('specVisited', 'true');
             }
             if (typeof markInteraction === 'function') markInteraction();
         }
@@ -682,7 +682,7 @@
         function rotate() {
             isLandscape = !isLandscape;
             fitFrame();
-            sessionStorage.setItem('rotateSeen', 'true');
+            Playables.session.setItem('rotateSeen', 'true');
             const btn = document.getElementById('rotateBtn');
             if (btn) btn.classList.remove('rotate-hint');
         }
@@ -693,7 +693,7 @@
 
         // Rotate hint — pulses once after 2s, dismissed on first use
         setTimeout(() => {
-            if (sessionStorage.getItem('rotateSeen')) return;
+            if (Playables.session.getItem('rotateSeen')) return;
             const btn = document.getElementById('rotateBtn');
             if (btn && btn.style.display !== 'none') {
                 btn.classList.add('rotate-hint');
@@ -705,8 +705,8 @@
         let interactionOccurred = false;
         let tutorHandVisible = false;
 
-        if (sessionStorage.getItem('specVisited') === 'true' ||
-            sessionStorage.getItem('specTutorSeen') === 'true') {
+        if (Playables.session.getItem('specVisited') === 'true' ||
+            Playables.session.getItem('specTutorSeen') === 'true') {
             interactionOccurred = true;
         }
 
@@ -745,7 +745,7 @@
                     t.classList.add('active'); 
                     b.classList.add('tutor-active'); 
                     tutorHandVisible = true;
-                    sessionStorage.setItem('specTutorSeen', 'true');
+                    Playables.session.setItem('specTutorSeen', 'true');
                     setTimeout(hideTutorHand, 3500);
                 }
             }

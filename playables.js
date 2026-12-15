@@ -1,8 +1,35 @@
 // The home console and the case pages share one list for this tab.
 const Playables = (() => {
+    // Browser privacy settings can block even reading window.sessionStorage.
+    // Keep progress usable in this document when the tab store is unavailable.
+    const fallback = new Map();
+    const session = {
+        getItem(key) {
+            if (fallback.has(key)) return fallback.get(key);
+            try { return sessionStorage.getItem(key); }
+            catch { return null; }
+        },
+        setItem(key, value) {
+            try {
+                sessionStorage.setItem(key, value);
+                fallback.delete(key);
+            } catch {
+                fallback.set(key, String(value));
+            }
+        },
+        removeItem(key) {
+            try {
+                sessionStorage.removeItem(key);
+                fallback.delete(key);
+            } catch {
+                fallback.set(key, null);
+            }
+        }
+    };
+
     function played() {
         try {
-            const saved = JSON.parse(sessionStorage.getItem('playedGames') || '[]');
+            const saved = JSON.parse(session.getItem('playedGames') || '[]');
             return new Set(saved.filter(id => /^card-game[1-6]$/.test(id)));
         } catch {
             return new Set();
@@ -14,9 +41,9 @@ const Playables = (() => {
         const id = 'card-game' + number;
         if (games.has(id)) return;
         games.add(id);
-        sessionStorage.setItem('playedGames', JSON.stringify([...games]));
+        session.setItem('playedGames', JSON.stringify([...games]));
         if (games.size === 1 || games.size === 6) {
-            sessionStorage.setItem('pendingAchievement', games.size);
+            session.setItem('pendingAchievement', games.size);
         }
     }
 
@@ -83,5 +110,37 @@ const Playables = (() => {
         start();
     }
 
-    return { load, openCase, record, played };
+    // A reflow can move the player several screens before scroll anchoring
+    // catches up. Resume offscreen detection only after measuring the new layout.
+    function watchPlayer(element, isActive, refit, leave) {
+        const margin = 100;
+        const viewport = document.documentElement;
+        let width = viewport.clientWidth;
+        const observer = new IntersectionObserver(entries => {
+            if (entries[entries.length - 1].isIntersecting || !isActive()) return;
+            // WebKit can deliver the visibility change before the resize event.
+            if (width !== viewport.clientWidth) return resize();
+            const rect = element.getBoundingClientRect();
+            if (rect.bottom < -margin || rect.top > viewport.clientHeight + margin) leave();
+        }, { rootMargin: margin + 'px 0px' });
+        observer.observe(element);
+
+        let pending;
+        function resize() {
+            width = viewport.clientWidth;
+            if (!isActive()) return;
+            observer.disconnect();
+            cancelAnimationFrame(pending);
+            element.classList.add('is-refitting');
+            refit();
+            pending = requestAnimationFrame(() => {
+                if (isActive()) refit();
+                element.classList.remove('is-refitting');
+                observer.observe(element);
+            });
+        }
+        window.addEventListener('resize', resize);
+    }
+
+    return { load, openCase, record, played, session, watchPlayer };
 })();
