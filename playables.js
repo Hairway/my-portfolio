@@ -116,6 +116,7 @@ const Playables = (() => {
         const margin = 100;
         const viewport = document.documentElement;
         let width = viewport.clientWidth;
+        let height = viewport.clientHeight;
         const observer = new IntersectionObserver(entries => {
             if (entries[entries.length - 1].isIntersecting || !isActive()) return;
             // WebKit can deliver the visibility change before the resize event.
@@ -127,14 +128,22 @@ const Playables = (() => {
 
         let pending;
         function resize() {
+            const widthChanged = width !== viewport.clientWidth;
+            const oldHeight = height;
             width = viewport.clientWidth;
+            height = viewport.clientHeight;
             if (!isActive()) return;
+            // Mobile browser bars change height as the reader scrolls. A player
+            // already passing under the nav or entering below must not pull them back.
+            const top = element.getBoundingClientRect().top;
+            const nav = document.querySelector('nav').getBoundingClientRect().bottom;
+            const follow = widthChanged || (top >= nav - 1 && top < oldHeight / 2);
             observer.disconnect();
             cancelAnimationFrame(pending);
             element.classList.add('is-refitting');
-            refit();
+            refit(follow);
             pending = requestAnimationFrame(() => {
-                if (isActive()) refit();
+                if (isActive()) refit(follow);
                 element.classList.remove('is-refitting');
                 observer.observe(element);
             });

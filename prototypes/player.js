@@ -262,11 +262,11 @@
     document.addEventListener('hero-start', () => exit(false));
     Playables.watchPlayer(stage,
         () => active && !active.classList.contains('is-expanded') && !document.fullscreenElement,
-        () => {
+        follow => {
             completeMotion?.();
             returnY = null;
             fit();
-            window.scrollTo({ top: scrollTarget(), behavior: 'instant' });
+            if (follow) window.scrollTo({ top: scrollTarget(), behavior: 'instant' });
         },
         () => exit(false)
     );

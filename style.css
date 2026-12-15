@@ -153,7 +153,7 @@ section{position:relative;z-index:1}
 .about-hero{display:grid;grid-template-columns:240px 1fr;gap:56px;align-items:start;margin-top:48px;margin-bottom:0}
 .about-photo-wrap{position:relative;flex-shrink:0;width:240px;height:240px}
 .about-photo-wrap::before{content:'';position:absolute;inset:clamp(-3px,-0.4vw,-2px);border-radius:50%;background:var(--accent-grad);z-index:0}
-.about-photo{position:relative;z-index:1;width:240px;height:240px;border-radius:50%;object-fit:cover;display:block}
+.about-photo{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block}
 .about-bio{display:flex;flex-direction:column;justify-content:center;gap:18px}
 .about-name{font-size:clamp(26px,3vw,32px);font-weight:800;letter-spacing:-.015em;line-height:1.1}
 .about-role{font-size:var(--fs-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--accent-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
@@ -212,7 +212,6 @@ footer{position:relative;z-index:1;padding:36px var(--gutter);border-top:1px sol
     .card-thumb{aspect-ratio:16/9}
     .about-hero{grid-template-columns:1fr;gap:28px;justify-items:center;text-align:center}
     .about-photo-wrap{width:170px;height:170px}
-    .about-photo{width:170px;height:170px}
     .about-text{max-width:100%}
     .skills-wrap{justify-content:center}
     .contact-grid{grid-template-columns:1fr 1fr}
@@ -1185,7 +1184,7 @@ section > .section-sub{padding-bottom:26px;border-bottom:1px solid var(--ink-lin
 
 /* ── portrait goes back to a circle; the ring is pixel-stepped ── */
 .about-photo{border-radius:50%;border:none;background:none;box-shadow:none;
-    width:240px;height:240px;overflow:hidden;padding:0}
+    overflow:hidden;padding:0}
 /* Center the head at (370, 295) in the original 567 × 756 portrait. */
 .about-photo img{display:block;position:absolute;left:50%;top:50%;width:405%;max-width:none;
     height:auto;transform:translate(-65.26%,-39.02%)}
@@ -1193,7 +1192,6 @@ section > .section-sub{padding-bottom:26px;border-bottom:1px solid var(--ink-lin
     inset:-7px;border-radius:50%;
     -webkit-mask:radial-gradient(circle,#000 0 calc(100% - 0px),transparent 0);}
 .about-photo-wrap::after{position:absolute;left:0;right:0;top:calc(100% + 12px);text-align:center}
-@media(max-width:860px){.about-photo{width:170px;height:170px}}
 
 /* ── process: the rail sits under the numbers instead of through them ── */
 .process-track::before{display:none}
@@ -1969,8 +1967,6 @@ body:has(#home.is-focused,.prototype.is-active) #achievementToast{visibility:hid
     color:var(--text);text-wrap:balance}
 .fs-role{margin-top:8px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
     text-transform:uppercase;color:var(--muted)}
-.fs-title,#fsIndex,#fsRole,#fsTags{transition:opacity .17s ease}
-.fs-title.is-swapping,#fsIndex.is-swapping,#fsRole.is-swapping,#fsTags.is-swapping{opacity:0}
 .fs-note{margin:12px 0 0;font-size:14px;line-height:1.55;color:var(--muted);text-wrap:pretty}
 .fs-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .fs-tag{padding:4px 7px;border:1px solid var(--ink-line-2);border-radius:2px;font-family:var(--mono);

@@ -9,7 +9,7 @@
     <!-- Google Search Console ownership check — removing this un-verifies the property. -->
     <meta name="google-site-verification" content="kq7eRICVvbbvNA7IhNVWMTS0sqqfSNa-OddFI8MEJKI">
     <script src="gate-config.js"></script>
-    <script src="playables.js?v=2"></script>
+    <script src="playables.js?v=3"></script>
     <!-- Social sharing (Open Graph / Twitter) — so a pasted link shows a preview card -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://dima-fomin-my-portfolio.vercel.app/">
@@ -26,7 +26,7 @@
         "@context": "https://schema.org",
         "@type": "ProfilePage",
         "dateCreated": "2026-05-14T21:06:52+03:00",
-        "dateModified": "2026-12-15T20:18:00+03:00",
+        "dateModified": "2026-12-15T20:26:42+03:00",
         "mainEntity": {
             "@type": "Person",
             "@id": "https://dima-fomin-my-portfolio.vercel.app/#dima-fomin",
@@ -57,7 +57,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="style.css?v=88">
+    <link rel="stylesheet" href="style.css?v=89">
     <!-- with scripting off the observers never fire, so the reveal states
          would hide the page for good -->
     <noscript><style>.reveal,.reveal-blur{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}</style></noscript>
@@ -439,7 +439,7 @@
         </article>
     </div>
 </section>
-<script defer src="prototypes/player.js?v=4"></script>
+<script defer src="prototypes/player.js?v=5"></script>
 
 <!-- PROCESS -->
 <div class="ticker ticker--amber" aria-hidden="true">
@@ -1133,14 +1133,15 @@
     const fsTitle = document.getElementById('fsTitle');
     const fsLink = document.getElementById('fsLink');
     const fsIndex = document.getElementById('fsIndex');
-    // a cartridge swap fades the caption over rather than retyping it
+    // Commit the new caption in the same event as the game selection.
+    // Only the visual fade may outlive that event, never a delayed text write.
+    function fadeCaption(el) {
+        if (!reduced.matches) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 170 });
+    }
     function swapText(el, text) {
         if (el.textContent === text) return;
-        el.classList.add('is-swapping');
-        setTimeout(() => {
-            el.textContent = text;
-            el.classList.remove('is-swapping');
-        }, 170);
+        el.textContent = text;
+        fadeCaption(el);
     }
     // The right card is a copy of the cartridge on the Work shelf, so its role
     // line, tags and badge are read from that card rather than kept twice.
@@ -1156,23 +1157,20 @@
         fsBadge.hidden = !card.querySelector('.cart-badge:not(.cart-badge--empty)');
         const tags = Array.from(card.querySelectorAll('.card-tags .tag'), el => el.textContent);
         if (tags.join('|') === Array.from(fsTags.children, el => el.textContent).join('|')) return;
-        fsTags.classList.add('is-swapping');
-        setTimeout(() => {
-            fsTags.replaceChildren(...tags.map(text => {
-                const chip = document.createElement('span');
-                chip.className = 'fs-tag';
-                chip.textContent = text;
-                return chip;
-            }));
-            fsTags.classList.remove('is-swapping');
-        }, 170);
+        fsTags.replaceChildren(...tags.map(text => {
+            const chip = document.createElement('span');
+            chip.className = 'fs-tag';
+            chip.textContent = text;
+            return chip;
+        }));
+        fadeCaption(fsTags);
     }
     const fsSide = document.getElementById('focusSide');
     const fsSideLeft = document.getElementById('focusSideLeft');
     let dx = 0, dy = 0, zoom = 1;
     const stacked = matchMedia('(max-width: 860px)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    function focusMode(on, resizing = false) {
+    function focusMode(on, resizing = false, follow = true) {
         if (!on) {
             dx = dy = 0; zoom = 1;
             root.style.removeProperty('--hc-shift');
@@ -1193,7 +1191,7 @@
         // later) would otherwise carry the device down into the ticker.
         const narrow = stacked.matches;
         const homeTop = home.getBoundingClientRect().top;
-        if (!narrow && Math.abs(homeTop) > 1) {
+        if (follow && !narrow && Math.abs(homeTop) > 1) {
             window.scrollTo({ top: window.scrollY + homeTop, behavior: resizing || reduced.matches ? 'instant' : 'smooth' });
         }
         // The class is applied first: it reveals the exit control, which changes
@@ -1246,9 +1244,9 @@
         fsLink.href = openEl.href;
         fsSide.setAttribute('aria-hidden', 'false');
         fsSideLeft.setAttribute('aria-hidden', 'false');
-        if (narrow) {
+        if (follow && narrow) {
             const shell = root.querySelector('.hc-shell').getBoundingClientRect();
-            if (resizing || shell.top < navBottom || shell.bottom > vh) {
+            if (shell.top < navBottom || shell.bottom > vh) {
                 const top = window.scrollY + shell.top + (shell.height - vh - navBottom) / 2;
                 window.scrollTo({ top, behavior: resizing || reduced.matches ? 'instant' : 'smooth' });
             }
@@ -1332,7 +1330,7 @@
     document.addEventListener('prototype-start', stopHero);
     Playables.watchPlayer(root,
         () => home.classList.contains('is-focused') && !document.fullscreenElement && !home.classList.contains('is-expanded'),
-        () => { focusMode(true, true); fit(); },
+        follow => { focusMode(true, true, follow); fit(); },
         stopHero
     );
     poster.addEventListener('click', play);
