@@ -56,7 +56,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="style.css?v=82">
+    <link rel="stylesheet" href="style.css?v=84">
     <!-- with scripting off the observers never fire, so the reveal states
          would hide the page for good -->
     <noscript><style>.reveal,.reveal-blur{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}</style></noscript>
@@ -84,6 +84,7 @@
     <div class="nav-links">
         <a href="#home">Home</a>
         <a href="#portfolio">Work</a>
+        <a href="#prototypes">Prototypes</a>
         <a href="#process">Process</a>
         <a href="#about">About</a>
         <a href="#contacts">Contact</a>
@@ -95,6 +96,7 @@
 <div class="nav-drawer" id="drawer">
     <a href="#home" onclick="closeMenu()">Home</a>
     <a href="#portfolio" onclick="closeMenu()">Work</a>
+    <a href="#prototypes" onclick="closeMenu()">Prototypes</a>
     <a href="#process" onclick="closeMenu()">Process</a>
     <a href="#about" onclick="closeMenu()">About</a>
     <a href="#contacts" onclick="closeMenu()">Contact</a>
@@ -410,6 +412,33 @@
     </div>
 </section>
 
+
+<section id="prototypes" aria-labelledby="prototypeTitle">
+    <div class="section-label reveal">Test assignments</div>
+    <h2 class="section-title reveal" id="prototypeTitle">AI Playable Prototypes</h2>
+    <p class="section-sub reveal">I use Codex and Claude to turn my playable ad concepts into working games. For these two test assignments, I refined existing mechanics, created the assets and built both prototypes myself.</p>
+    <div class="prototype-stage">
+        <article class="prototype hc-shell" data-build="prototypes/hero-wars/index.html">
+            <h3 class="hc-brand"><span class="hc-led"></span>Hero Wars</h3>
+            <div class="hc-screen">
+                <button type="button" class="hc-poster" aria-label="Play Hero Wars">
+                    <img src="prototypes/hero-wars/preview.webp" width="512" height="512" loading="lazy" alt="">
+                </button>
+            </div>
+            <div class="hc-controls"></div>
+        </article>
+        <article class="prototype hc-shell" data-build="prototypes/zombie-miner/index.html">
+            <h3 class="hc-brand"><span class="hc-led"></span>Zombie Miner</h3>
+            <div class="hc-screen">
+                <button type="button" class="hc-poster" aria-label="Play Zombie Miner">
+                    <img src="prototypes/zombie-miner/preview.webp" width="512" height="512" loading="lazy" alt="">
+                </button>
+            </div>
+            <div class="hc-controls"></div>
+        </article>
+    </div>
+</section>
+<script defer src="prototypes/player.js"></script>
 
 <!-- PROCESS -->
 <div class="ticker ticker--amber" aria-hidden="true">
@@ -1246,6 +1275,7 @@
     const settles = window.matchMedia('(min-width: 861px) and (prefers-reduced-motion: no-preference)');
     function play() {
         if (playing) return;
+        document.dispatchEvent(new Event('hero-start'));
         playing = true;
         const mine = ++loadGen;
         hideTutor();
@@ -1277,6 +1307,9 @@
         setTimeout(arrive, 900);   // the move is .18s + .6s; never wait past it
     }
 
+    document.addEventListener('prototype-start', () => {
+        if (playing) select(current, nowEl.textContent);
+    });
     poster.addEventListener('click', play);
     // Warming the build is 4 MB of someone's data, so it only happens on a real
     // signal of intent — a pointer reaching the device, or a focused slot — and
@@ -1334,7 +1367,7 @@
     });
 
     document.addEventListener('fullscreenchange', () => {
-        const on = !!document.fullscreenElement;
+        const on = document.fullscreenElement === screenEl;
         screenEl.classList.toggle('is-full', on);
         fullBtn.classList.toggle('is-on', on);
         fit();
